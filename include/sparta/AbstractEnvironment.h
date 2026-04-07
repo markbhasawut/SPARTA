@@ -32,9 +32,10 @@ class value_is_bottom {};
 
 } // namespace environment_impl
 
-/*
- * An abstract environment is a type of abstract domain that maps the variables
- * of a program to elements of a common abstract domain. For example, to perform
+/**
+ * @brief An abstract domain that maps variables to elements of a common abstract domain.
+ *
+ * For example, to perform
  * range analysis one can use an abstract environment that maps variable names
  * to intervals:
  *
@@ -60,6 +61,8 @@ class value_is_bottom {};
  * This representation is quite convenient in practice. It also allows us to
  * manipulate large (or possibly infinite) variable sets with sparse assignments
  * of non-Top values.
+ *
+ * @tparam Map The underlying map type used to store bindings.
  */
 template <typename Map>
 class AbstractEnvironment final
@@ -71,17 +74,29 @@ class AbstractEnvironment final
   using Domain = typename Map::mapped_type;
   using MapType = Map;
 
-  /*
-   * The default constructor produces the Top value.
+  /**
+   * @brief Default constructor. Produces the Top value.
    */
   AbstractEnvironment()
       : AbstractDomainScaffolding<environment_impl::MapValue<Map>,
                                   AbstractEnvironment>() {}
 
+  /**
+   * @brief Constructs an abstract environment of a specific kind (Top or Bottom).
+   *
+   * @param[in] kind The AbstractValueKind to initialize with.
+   */
   explicit AbstractEnvironment(AbstractValueKind kind)
       : AbstractDomainScaffolding<environment_impl::MapValue<Map>,
                                   AbstractEnvironment>(kind) {}
 
+  /**
+   * @brief Constructs an abstract environment from an initializer list of bindings.
+   *
+   * If any binding has a Bottom value, the entire environment is set to Bottom.
+   *
+   * @param[in] l The initializer list of variable-domain bindings.
+   */
   explicit AbstractEnvironment(
       std::initializer_list<std::pair<Variable, Domain>> l) {
     for (const auto& p : l) {
@@ -94,8 +109,19 @@ class AbstractEnvironment final
     this->normalize();
   }
 
+  /**
+   * @brief Checks if the environment is a regular value (neither Top nor Bottom).
+   *
+   * @return True if it is a regular value, false otherwise.
+   */
   bool is_value() const { return this->kind() == AbstractValueKind::Value; }
 
+  /**
+   * @brief Returns the number of explicitly stored bindings.
+   *
+   * @return The number of bindings.
+   * @throws invalid_abstract_value If the environment is not a regular value.
+   */
   size_t size() const {
     SPARTA_RUNTIME_CHECK(this->kind() == AbstractValueKind::Value,
                          invalid_abstract_value()
@@ -104,6 +130,12 @@ class AbstractEnvironment final
     return this->get_value()->m_map.size();
   }
 
+  /**
+   * @brief Returns the underlying map of bindings.
+   *
+   * @return A constant reference to the map of bindings.
+   * @throws invalid_abstract_value If the environment is not a regular value.
+   */
   const MapType& bindings() const {
     SPARTA_RUNTIME_CHECK(this->kind() == AbstractValueKind::Value,
                          invalid_abstract_value()
@@ -112,6 +144,15 @@ class AbstractEnvironment final
     return this->get_value()->m_map;
   }
 
+  /**
+   * @brief Gets the domain value bound to the given variable.
+   *
+   * If the environment is Bottom, returns Bottom. If the variable is not
+   * explicitly bound, returns Top.
+   *
+   * @param[in] variable The variable to look up.
+   * @return The abstract domain value associated with the variable.
+   */
   const Domain& get(const Variable& variable) const {
     if (this->is_bottom()) {
       static const Domain bottom = Domain::bottom();
@@ -120,14 +161,40 @@ class AbstractEnvironment final
     return this->get_value()->m_map.at(variable);
   }
 
+  /**
+   * @brief Sets the domain value for the given variable.
+   *
+   * If the value is Bottom, the entire environment is set to Bottom.
+   *
+   * @param[in] variable The variable to bind.
+   * @param[in] value The abstract domain value to bind to the variable.
+   * @return A reference to this environment.
+   */
   AbstractEnvironment& set(const Variable& variable, const Domain& value) {
     return set_internal(variable, value);
   }
 
+  /**
+   * @brief Sets the domain value for the given variable (move semantics).
+   *
+   * If the value is Bottom, the entire environment is set to Bottom.
+   *
+   * @param[in] variable The variable to bind.
+   * @param[in] value The abstract domain value to move and bind.
+   * @return A reference to this environment.
+   */
   AbstractEnvironment& set(const Variable& variable, Domain&& value) {
     return set_internal(variable, std::move(value));
   }
 
+  /**
+   * @brief Updates the domain value for the given variable using an operation.
+   *
+   * @tparam Operation The type of the update operation.
+   * @param[in] variable The variable whose value to update.
+   * @param[in] operation The operation to apply to the value.
+   * @return A reference to this environment.
+   */
   template <typename Operation> // See `Map::update`
   AbstractEnvironment& update(const Variable& variable, Operation&& operation) {
     if (this->is_bottom()) {
@@ -170,6 +237,13 @@ class AbstractEnvironment final
                                 bool,
                                 void>::type;
 
+  /**
+   * @brief Applies a transformation operation to all bindings in the environment.
+   *
+   * @tparam Operation The type of the transformation operation.
+   * @param[in] f The transformation operation to apply.
+   * @return For immutable maps, returns true if modified. For mutable maps, returns void.
+   */
   template <typename Operation> // See `Map::transform`
   TransformResult transform(Operation&& f) {
     if constexpr (Map::mutability == AbstractMapMutability::Immutable) {
@@ -189,6 +263,12 @@ class AbstractEnvironment final
     }
   }
 
+  /**
+   * @brief Erases all bindings whose keys match the given variable mask.
+   *
+   * @param[in] variable_mask The mask to match variables against.
+   * @return True if any bindings were erased, false otherwise.
+   */
   bool erase_all_matching(const Variable& variable_mask) {
     if (this->is_bottom()) {
       return false;
@@ -198,6 +278,12 @@ class AbstractEnvironment final
     return res;
   }
 
+  /**
+   * @brief Visits all explicitly stored bindings in the environment.
+   *
+   * @tparam Visitor The type of the visitor.
+   * @param[in] visitor The visitor operation to apply to each binding.
+   */
   template <typename Visitor> // void(const std::pair<Variable, Domain>&)
   void visit(Visitor&& visitor) const {
     if (this->is_bottom()) {
@@ -206,10 +292,20 @@ class AbstractEnvironment final
     this->get_value()->m_map.visit(std::forward<Visitor>(visitor));
   }
 
+  /**
+   * @brief Produces the Bottom value of the abstract environment.
+   *
+   * @return A new element representing the Bottom value.
+   */
   static AbstractEnvironment bottom() {
     return AbstractEnvironment(AbstractValueKind::Bottom);
   }
 
+  /**
+   * @brief Produces the Top value of the abstract environment.
+   *
+   * @return A new element representing the Top value.
+   */
   static AbstractEnvironment top() {
     return AbstractEnvironment(AbstractValueKind::Top);
   }

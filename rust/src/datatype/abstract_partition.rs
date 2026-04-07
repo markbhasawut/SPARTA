@@ -5,6 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+//! Abstract partitions for mapping labels to elements of an abstract domain.
+
 use std::borrow::Cow;
 use std::hash::Hash;
 
@@ -14,42 +16,63 @@ use crate::datatype::AbstractDomain;
 use crate::datatype::PatriciaTreeMap;
 use crate::datatype::bitvec::BitVec;
 
-/*
- * A partition is a mapping from a set of labels to elements in an abstract
- * domain. It denotes a union of properties. A partition is Bottom iff all its
- * bindings are set to Bottom, and it is Top iff all its bindings are set to
- * Top.
- *
- * All lattice operations are applied componentwise.
- */
+/// A partition is a mapping from a set of labels to elements in an abstract
+/// domain. It denotes a union of properties. A partition is Bottom `⊥` iff all its
+/// bindings are set to Bottom, and it is Top `⊤` iff all its bindings are set to
+/// Top.
+///
+/// All lattice operations are applied componentwise.
 pub trait AbstractPartition<L, D: AbstractDomain>: AbstractDomain {
+    /// The underlying collection type used to store bindings.
     type ContainerType;
+
+    /// Returns an optional reference to the underlying bindings.
+    /// Returns `None` if the partition is `⊤` (top).
     fn bindings(&self) -> Option<&Self::ContainerType>;
+
+    /// Consumes the partition and returns the underlying bindings.
+    /// Returns `None` if the partition is `⊤` (top).
     fn into_bindings(self) -> Option<Self::ContainerType>;
 
+    /// Returns the number of labels explicitly bound in the partition.
     fn len(&self) -> usize;
+
+    /// Returns `true` if the partition has no explicit bindings (i.e., is `⊥` or empty map).
     fn is_empty(&self) -> bool;
+
+    /// Returns the abstract domain value associated with the given label.
+    ///
+    /// If the label is not explicitly bound, it implicitly evaluates to `⊥` (bottom).
+    /// If the partition is `⊤` (top), it evaluates to `⊤` (top).
     fn get(&self, label: &L) -> Cow<'_, D>;
+
+    /// Binds a label to a specific abstract domain value.
+    ///
+    /// Setting a label to `⊥` (bottom) removes it from the explicit bindings.
     fn set(&mut self, label: L, domain: D);
+
+    /// Updates the abstract domain value associated with a label using a closure.
     fn update(&mut self, label: &L, op: impl FnOnce(&mut D));
 }
 
-/*
- * In order to minimize the size of the hashtable, we do not explicitly
- * represent bindings to Bottom.
- *
- * This implementation differs slightly from the textbook definition of a
- * partition: our Top partition cannot have its labels re-bound to anything
- * other than Top. I.e. for all labels L and domains D,
- *
- *   HashMapAbstractPartition::top().set(L, D) == HashMapAbstractPartition::top()
- *
- * This makes for a much simpler implementation.
- */
+/// An abstract partition implemented using `im::HashMap`.
+///
+/// In order to minimize the size of the hashtable, we do not explicitly
+/// represent bindings to Bottom `⊥`.
+///
+/// This implementation differs slightly from the textbook definition of a
+/// partition: our Top partition cannot have its labels re-bound to anything
+/// other than Top. I.e. for all labels `L` and domains `D`,
+///
+///   `HashMapAbstractPartition::top().set(L, D) == HashMapAbstractPartition::top()`
+///
+/// This makes for a much simpler implementation.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum HashMapAbstractPartition<L: Clone + Eq + Hash, D: AbstractDomain> {
+    /// The top partition `⊤`, representing all possible properties.
     Top,
-    Value(HashMap<L, D>), // Use empty map value as bottom
+    /// A valid partition with label bindings. Uses an empty map as bottom `⊥`.
+    Value(HashMap<L, D>),
 }
 
 impl<L, D> AbstractPartition<L, D> for HashMapAbstractPartition<L, D>
@@ -249,10 +272,13 @@ where
     }
 }
 
+/// An abstract partition implemented using a Patricia tree map.
 #[derive(Debug)]
 pub enum PatriciaTreeMapAbstractPartition<L: Into<BitVec> + Clone, D: Sized + Eq + AbstractDomain> {
+    /// The top partition `⊤`, representing all possible properties.
     Top,
-    Value(PatriciaTreeMap<L, D>), // Use empty map value as bottom
+    /// A valid partition with label bindings. Uses an empty map as bottom `⊥`.
+    Value(PatriciaTreeMap<L, D>),
 }
 
 impl<L, D> Clone for PatriciaTreeMapAbstractPartition<L, D>

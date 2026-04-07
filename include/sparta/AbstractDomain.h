@@ -21,9 +21,10 @@ template <typename Value, typename Derived>
 class AbstractDomainScaffoldingStaticAssert;
 } // namespace ad_impl
 
-/*
- * This is an API for abstract domains, which are the fundamental structures in
- * Abstract Interpretation, as described in the seminal paper:
+/**
+ * @brief An API for abstract domains, the fundamental structures in Abstract Interpretation.
+ *
+ * Abstract domains are described in the seminal paper:
  *
  *  Patrick Cousot & Radhia Cousot. Abstract interpretation: a unified lattice
  *  model for static analysis of programs by construction or approximation of
@@ -52,20 +53,17 @@ class AbstractDomainScaffoldingStaticAssert;
  * is defined using the curiously recurring template pattern (CRTP). The final
  * class derived from an abstract domain is passed as a parameter to the base
  * domain. This guarantees that all operations carry the type of the derived
- * class. The standard usage is:
+ * class.
  *
- *   class MyDomain final : public AbstractDomain<MyDomain> { ... };
+ * @tparam Derived The final class derived from this abstract domain.
  *
- * All generic abstract domain combinators should follow the CRTP.
- *
- * Sample usage:
- *
+ * @code
  *  class MyDomain final : public AbstractDomain<MyDomain> {
  *   public:
- *    bool is_bottom() { ... }
- *    ...
+ *    bool is_bottom() const { ... }
+ *    // ...
  *  };
- *
+ * @endcode
  */
 template <typename Derived>
 class AbstractDomain {
@@ -190,23 +188,40 @@ class AbstractDomain {
                   "Derived::narrow_with(const Derived&) does not exist");
   }
 
-  /*
+  /**
+   * @brief Equality operator, alias for equals().
+   *
    * Many C++ libraries default to using operator== to check for equality,
    * so we define it here as an alias of equals().
+   *
+   * @param[in] self The left-hand side element.
+   * @param[in] other The right-hand side element.
+   * @return True if the elements are equal, false otherwise.
    */
   friend bool operator==(const Derived& self, const Derived& other) {
     return self.equals(other);
   }
 
+  /**
+   * @brief Inequality operator, negation of equals().
+   *
+   * @param[in] self The left-hand side element.
+   * @param[in] other The right-hand side element.
+   * @return True if the elements are not equal, false otherwise.
+   */
   friend bool operator!=(const Derived& self, const Derived& other) {
     return !self.equals(other);
   }
 
-  /*
+  /**
+   * @brief Computes the least upper bound (join) of this element and another.
+   *
    * This is a functional interface on top of the side-effecting API provided
    * for convenience.
+   *
+   * @param[in] other The other abstract domain element to join with.
+   * @return A new element representing the join.
    */
-
   Derived join(const Derived& other) const {
     // Here and below: the static_cast is required in order to instruct
     // the compiler to use the copy constructor of the derived class.
@@ -215,30 +230,58 @@ class AbstractDomain {
     return tmp;
   }
 
+  /**
+   * @brief Computes the widening of this element with another.
+   *
+   * @param[in] other The other abstract domain element to widen with.
+   * @return A new element representing the widening.
+   */
   Derived widening(const Derived& other) const {
     Derived tmp(static_cast<const Derived&>(*this));
     tmp.widen_with(other);
     return tmp;
   }
 
+  /**
+   * @brief Computes the greatest lower bound (meet) of this element and another.
+   *
+   * @param[in] other The other abstract domain element to meet with.
+   * @return A new element representing the meet.
+   */
   Derived meet(const Derived& other) const {
     Derived tmp(static_cast<const Derived&>(*this));
     tmp.meet_with(other);
     return tmp;
   }
 
+  /**
+   * @brief Computes the narrowing of this element with another.
+   *
+   * @param[in] other The other abstract domain element to narrow with.
+   * @return A new element representing the narrowing.
+   */
   Derived narrowing(const Derived& other) const {
     Derived tmp(static_cast<const Derived&>(*this));
     tmp.narrow_with(other);
     return tmp;
   }
 
+  /**
+   * @brief Produces the Top value of the abstract domain.
+   *
+   * @return A new element representing the Top value.
+   */
   static Derived top() {
     Derived tmp;
     tmp.set_to_top();
     return tmp;
   }
 
+  /**
+   * @brief Produces the Bottom value of the abstract domain.
+   *
+   * @return A new element representing the Bottom value.
+   */
   static Derived bottom() {
     Derived tmp;
     tmp.set_to_bottom();
@@ -404,7 +447,9 @@ using expected_kind =
 using actual_kind =
     boost::error_info<struct tag_actual_kind, AbstractValueKind>;
 
-/*
+/**
+ * @brief Constructs a full-fledged abstract domain from an abstract value specification.
+ *
  * This abstract domain combinator takes an abstract value specification and
  * constructs a full-fledged abstract domain, handling all the logic for Top and
  * Bottom. It takes a poset and adds the two extremal elements Top and Bottom.
@@ -416,10 +461,12 @@ using actual_kind =
  * method `normalize()` can be used to automatically coalesce the Top elements,
  * Bottom should be handled separately in each operation of the abstract domain.
  *
- * Sample usage:
+ * @tparam Value The underlying abstract value type.
+ * @tparam Derived The final class derived from this scaffolding.
  *
+ * @code
  * class MyAbstractValue final : public AbstractValue<MyAbstractValue> {
- *  ...
+ *  // ...
  * };
  *
  * class MyAbstractDomain final
@@ -435,22 +482,26 @@ using actual_kind =
  *
  *   void my_other_operation(...) { ... }
  * };
- *
+ * @endcode
  */
 template <typename Value, typename Derived>
 class AbstractDomainScaffolding
     : public AbstractDomain<Derived>,
       private ad_impl::AbstractDomainScaffoldingStaticAssert<Value, Derived> {
  public:
-  /*
+  /**
+   * @brief Default constructor.
+   *
    * The choice of lattice element returned by the default constructor is
-   * completely arbitrary. In pratice though, the abstract value used to
+   * completely arbitrary. In practice though, the abstract value used to
    * initiate a fixpoint iteration is most often constructed in this way.
    */
   AbstractDomainScaffolding() { m_kind = m_value.kind(); }
 
-  /*
-   * A convenience constructor for creating Bottom and Top.
+  /**
+   * @brief A convenience constructor for creating Bottom and Top.
+   *
+   * @param[in] kind The AbstractValueKind to initialize with (must not be Value).
    */
   explicit AbstractDomainScaffolding(AbstractValueKind kind) : m_kind(kind) {
     SPARTA_RUNTIME_CHECK(kind != AbstractValueKind::Value,

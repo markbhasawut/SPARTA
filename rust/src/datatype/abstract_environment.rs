@@ -5,6 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+//! Abstract environments for mapping variables to elements of an abstract domain.
+
 use std::borrow::Cow;
 use std::hash::Hash;
 
@@ -14,44 +16,67 @@ use crate::datatype::AbstractDomain;
 use crate::datatype::PatriciaTreeMap;
 use crate::datatype::bitvec::BitVec;
 
-/*
- * An abstract environment is a type of abstract domain that maps the variables
- * of a program to elements of a common abstract domain. For example, to perform
- * range analysis one can use an abstract environment that maps variable names
- * to intervals:
- *
- *   {"x" -> [-1, 1], "i" -> [0, 10], ...}
- *
- * Another example is descriptive type analysis for Dex code, where one computes
- * the set of all possible Java classes a register can hold a reference to at
- * any point in the code:
- *
- *  {"v0" -> {android.app.Fragment, java.lang.Object}, "v1" -> {...}, ...}
- *
- * This type of domain is commonly used for nonrelational (also called
- * attribute-independent) analyses that do not track relationships among
- * program variables. Please note that by definition of an abstract
- * environment, if the value _|_ appears in a variable binding, then no valid
- * execution state can ever be represented by this abstract environment. Hence,
- * assigning _|_ to a variable is equivalent to setting the entire environment
- * to _|_.
- */
+/// An abstract environment is a type of abstract domain that maps the variables
+/// of a program to elements of a common abstract domain. For example, to perform
+/// range analysis one can use an abstract environment that maps variable names
+/// to intervals:
+///
+///   `{"x" -> [-1, 1], "i" -> [0, 10], ...}`
+///
+/// Another example is descriptive type analysis for Dex code, where one computes
+/// the set of all possible Java classes a register can hold a reference to at
+/// any point in the code:
+///
+///  `{"v0" -> {android.app.Fragment, java.lang.Object}, "v1" -> {...}, ...}`
+///
+/// This type of domain is commonly used for nonrelational (also called
+/// attribute-independent) analyses that do not track relationships among
+/// program variables. Please note that by definition of an abstract
+/// environment, if the value `⊥` (bottom) appears in a variable binding, then no valid
+/// execution state can ever be represented by this abstract environment. Hence,
+/// assigning `⊥` to a variable is equivalent to setting the entire environment
+/// to `⊥`.
 
 pub trait AbstractEnvironment<V, D: AbstractDomain>: AbstractDomain {
+    /// The underlying collection type used to store bindings.
     type ContainerType;
+
+    /// Returns an optional reference to the underlying bindings.
+    /// Returns `None` if the environment is `⊥` (bottom).
     fn bindings(&self) -> Option<&Self::ContainerType>;
+
+    /// Consumes the environment and returns the underlying bindings.
+    /// Returns `None` if the environment is `⊥` (bottom).
     fn into_bindings(self) -> Option<Self::ContainerType>;
 
+    /// Returns the number of variables explicitly bound in the environment.
     fn len(&self) -> usize;
+
+    /// Returns `true` if the environment has no explicit bindings.
     fn is_empty(&self) -> bool;
+
+    /// Returns the abstract domain value associated with the given variable.
+    ///
+    /// If the variable is not explicitly bound, it implicitly evaluates to `⊤` (top).
+    /// If the environment is `⊥` (bottom), it evaluates to `⊥` (bottom).
     fn get(&self, variable: &V) -> Cow<'_, D>;
+
+    /// Binds a variable to a specific abstract domain value.
+    ///
+    /// Setting a variable to `⊥` (bottom) collapses the entire environment to `⊥`.
+    /// Setting a variable to `⊤` (top) removes it from the explicit bindings.
     fn set(&mut self, variable: V, domain: D);
+
+    /// Updates the abstract domain value associated with a variable using a closure.
     fn update(&mut self, variable: &V, op: impl FnOnce(&mut D));
 }
 
+/// An abstract environment implemented using `im::HashMap`.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum HashMapAbstractEnvironment<V: Clone + Eq + Hash, D: AbstractDomain> {
+    /// A valid environment with variable bindings.
     Value(HashMap<V, D>),
+    /// The bottom environment `⊥`, representing an unreachable state.
     Bottom,
 }
 
@@ -262,10 +287,13 @@ where
     }
 }
 
+/// An abstract environment implemented using a Patricia tree map.
 #[derive(Debug)]
 pub enum PatriciaTreeMapAbstractEnvironment<V: Into<BitVec> + Clone, D: Sized + Eq + AbstractDomain>
 {
-    Value(PatriciaTreeMap<V, D>), // Use empty map value as top
+    /// A valid environment with variable bindings. Uses an empty map value as top `⊤`.
+    Value(PatriciaTreeMap<V, D>),
+    /// The bottom environment `⊥`, representing an unreachable state.
     Bottom,
 }
 
