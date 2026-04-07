@@ -3,10 +3,11 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-cmake_minimum_required(VERSION 3.0.2)
-project("sparta")
+cmake_minimum_required(VERSION 3.25)
+project("sparta" LANGUAGES CXX)
 
-include(CTest)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake_modules" ${CMAKE_MODULE_PATH})
 include(Commons)
 
@@ -15,9 +16,8 @@ if (NOT CMAKE_BUILD_TYPE)
 endif ()
 
 set_common_cxx_flags_for_sparta()
-add_dependent_packages_for_sparta()
 
-include_directories(${Boost_INCLUDE_DIRS})
+find_package(Boost 1.83.0 REQUIRED COMPONENTS thread)
 
 ###################################################
 # Add sparta interface library
@@ -29,7 +29,8 @@ target_include_directories(sparta INTERFACE
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-target_link_libraries(sparta INTERFACE ${Boost_LIBRARIES})
+target_link_libraries(sparta INTERFACE Boost::thread)
+target_compile_features(sparta INTERFACE cxx_std_20)
 
 add_library(sparta::sparta ALIAS sparta)
 
@@ -75,6 +76,8 @@ install(FILES
 ###################################################
 # test
 ###################################################
+include(CTest)
 if (BUILD_TESTING)
+  enable_testing()
   add_subdirectory(test)
 endif()
