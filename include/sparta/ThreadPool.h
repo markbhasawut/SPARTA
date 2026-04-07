@@ -75,6 +75,7 @@ class ThreadPool : public AsyncRunner {
     m_threads.clear();
     m_waiting = 0;
     auto exception = std::move(m_exception);
+    m_exception = nullptr;
     m_joining = false;
     if (exception) {
       std::rethrow_exception(exception);
