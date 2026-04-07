@@ -8,8 +8,8 @@
 //! Defines the core `AbstractDomain` trait for abstract interpretation.
 //!
 //! An abstract domain represents a set of possible values or states in a program.
-//! It forms a lattice with a partial order (`leq`), a least element (`bottom`),
-//! and a greatest element (`top`). It provides operations for merging states (`join`, `widen`)
+//! It forms a lattice with a partial order (`leq`), the least element (`bottom`),
+//! and the greatest element (`top`). It provides operations for merging states (`join`, `widen`)
 //! and intersecting states (`meet`, `narrow`).
 
 /// The fundamental trait for elements of an abstract domain in abstract interpretation.
@@ -39,7 +39,7 @@ pub trait AbstractDomain: Clone + Eq {
     /// represented by `self` is a subset of or equal to the states represented by `rhs`.
     fn leq(&self, rhs: &Self) -> bool;
 
-    /// Computes the join (least upper bound or supremum) of `self` and `rhs`.
+    /// Computes the join (the least upper bound or supremum) of `self` and `rhs`.
     ///
     /// The join operation, denoted as `self ⊔ rhs`, merges the information from both elements.
     /// It returns an element that over-approximates the union of the states represented by `self` and `rhs`.
@@ -48,7 +48,7 @@ pub trait AbstractDomain: Clone + Eq {
         self
     }
 
-    /// Computes the meet (greatest lower bound or infimum) of `self` and `rhs`.
+    /// Computes the meet (the greatest lower bound or infimum) of `self` and `rhs`.
     ///
     /// The meet operation, denoted as `self ⊓ rhs`, intersects the information from both elements.
     /// It returns an element that over-approximates the intersection of the states represented by `self` and `rhs`.

@@ -17,8 +17,8 @@ use crate::datatype::PatriciaTreeMap;
 use crate::datatype::bitvec::BitVec;
 
 /// A partition is a mapping from a set of labels to elements in an abstract
-/// domain. It denotes a union of properties. A partition is Bottom `⊥` iff all its
-/// bindings are set to Bottom, and it is Top `⊤` iff all its bindings are set to
+/// domain. It denotes a union of properties. A partition is Bottom `⊥` if all its
+/// bindings are set to Bottom, and it is Top `⊤` if all its bindings are set to
 /// Top.
 ///
 /// All lattice operations are applied componentwise.
@@ -57,12 +57,12 @@ pub trait AbstractPartition<L, D: AbstractDomain>: AbstractDomain {
 
 /// An abstract partition implemented using `im::HashMap`.
 ///
-/// In order to minimize the size of the hashtable, we do not explicitly
+/// To minimize the size of the hashtable, we do not explicitly
 /// represent bindings to Bottom `⊥`.
 ///
 /// This implementation differs slightly from the textbook definition of a
-/// partition: our Top partition cannot have its labels re-bound to anything
-/// other than Top. I.e. for all labels `L` and domains `D`,
+/// partition: our Top partition cannot have any labels re-bound to anything
+/// other than Top. I.e., for all labels `L` and domains `D`,
 ///
 ///   `HashMapAbstractPartition::top().set(L, D) == HashMapAbstractPartition::top()`
 ///

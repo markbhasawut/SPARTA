@@ -18,7 +18,7 @@ use crate::datatype::bitvec::BitVec;
 
 /// An abstract environment is a type of abstract domain that maps the variables
 /// of a program to elements of a common abstract domain. For example, to perform
-/// range analysis one can use an abstract environment that maps variable names
+/// range analysis, one can use an abstract environment that maps variable names
 /// to intervals:
 ///
 ///   `{"x" -> [-1, 1], "i" -> [0, 10], ...}`
