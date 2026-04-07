@@ -1,0 +1,8 @@
+PROJECT_NAME           = "SPARTA"
+INPUT                  = include/sparta
+RECURSIVE              = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
