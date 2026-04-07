@@ -2,9 +2,9 @@ name: CMake
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "modernize-cmake" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "modernize-cmake" ]
 
 env:
   BUILD_TYPE: Release
