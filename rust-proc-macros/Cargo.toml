@@ -3,14 +3,14 @@ name = "sparta-proc-macros"
 license = "MIT"
 description = "Rust proc macros"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [lib]
 proc-macro = true
 
 [dependencies]
-syn = { version = "1", features = ["extra-traits", "full", "visit", "derive"] }
-quote = "1"
-proc-macro2 = { version = "1", features = ["span-locations"] }
+syn = { version = "2.0.110", features = ["extra-traits", "full", "visit"] }
+quote = "1.0.44"
+proc-macro2 = "1.0.106"
 
 [dev-dependencies]
