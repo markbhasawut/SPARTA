@@ -2,8 +2,8 @@
 
 <img src="SPARTA.png" width="300" height="300"/> 
 
-![Rust Build](https://github.com/facebook/SPARTA/actions/workflows/rust.yml/badge.svg)
-![C++](https://github.com/facebook/SPARTA/actions/workflows/cmake.yml/badge.svg)
+![Rust Build](https://github.com/markbhasawut/SPARTA/actions/workflows/rust.yml/badge.svg)
+![C++](https://github.com/markbhasawut/SPARTA/actions/workflows/cmake.yml/badge.svg)
 [![crates.io](https://img.shields.io/crates/v/sparta.svg)](https://crates.io/crates/sparta)
 
 SPARTA is a library of software components specially designed for building high-performance static analyzers based on the theory of Abstract Interpretation.
