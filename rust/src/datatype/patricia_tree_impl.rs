@@ -673,7 +673,7 @@ impl<V> PatriciaTree<V> {
         self.apply_root_operation(root_op);
     }
 
-    pub(crate) fn iter(&self) -> PatriciaTreePostOrderIterator<V> {
+    pub(crate) fn iter(&self) -> PatriciaTreePostOrderIterator<'_, V> {
         PatriciaTreePostOrderIterator::<V>::from_tree(self)
     }
 
